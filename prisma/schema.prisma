@@ -1,0 +1,278 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum ArticleStatus {
+  DRAFT
+  SCHEDULED
+  PUBLISHED
+}
+
+enum RedirectType {
+  PERMANENT_301
+  TEMPORARY_302
+}
+
+model AdminUser {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String
+  passwordHash String
+  createdAt    DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @db.Timestamptz(3)
+}
+
+model Author {
+  id        String    @id @default(cuid())
+  name      String
+  slug      String    @unique
+  roleTitle String?
+  bio       String?
+  avatarUrl String?
+  articles  Article[]
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+}
+
+model Category {
+  id              String    @id @default(cuid())
+  name            String
+  slug            String    @unique
+  description     String?
+  isPrimaryNav    Boolean   @default(false)
+  navOrder        Int       @default(100)
+  metaTitle       String?
+  metaDescription String?
+  wpId            Int?      @unique
+  articles        Article[]
+  createdAt       DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime  @updatedAt @db.Timestamptz(3)
+
+  @@index([isPrimaryNav, navOrder])
+}
+
+model Tag {
+  id       String       @id @default(cuid())
+  name     String
+  slug     String       @unique
+  wpId     Int?         @unique
+  articles ArticleTag[]
+}
+
+model ArticleTag {
+  articleId String
+  tagId     String
+  article   Article @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  tag       Tag     @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([articleId, tagId])
+  @@index([tagId])
+}
+
+model Media {
+  id           String    @id @default(cuid())
+  filename     String
+  originalName String
+  mimeType     String
+  sizeBytes    Int
+  width        Int?
+  height       Int?
+  url          String
+  cardUrl      String?
+  thumbUrl     String?
+  storageKey   String
+  alt          String?
+  caption      String?
+  articles     Article[] @relation("CoverMedia")
+  createdAt    DateTime  @default(now()) @db.Timestamptz(3)
+
+  @@index([createdAt(sort: Desc)])
+}
+
+model Article {
+  id               String        @id @default(cuid())
+  title            String
+  slug             String        @unique
+  excerpt          String?
+  contentJson      Json
+  contentHtml      String
+  contentText      String
+  readingTimeMin   Int           @default(1)
+  wordCount        Int           @default(0)
+
+  status           ArticleStatus @default(DRAFT)
+  publishedAt      DateTime?     @db.Timestamptz(3)
+  scheduledAt      DateTime?     @db.Timestamptz(3)
+
+  isFeaturedHero   Boolean       @default(false)
+  isEditorsPick    Boolean       @default(false)
+  editorsPickOrder Int           @default(0)
+
+  categoryId       String
+  category         Category      @relation(fields: [categoryId], references: [id])
+  authorId         String
+  author           Author        @relation(fields: [authorId], references: [id])
+  coverMediaId     String?
+  coverMedia       Media?        @relation("CoverMedia", fields: [coverMediaId], references: [id], onDelete: SetNull)
+  coverCaption     String?
+  tags             ArticleTag[]
+
+  focusKeyword     String?
+  metaTitle        String?
+  metaDescription  String?
+  canonicalUrl     String?
+  ogTitle          String?
+  ogDescription    String?
+  ogImageUrl       String?
+  noIndex          Boolean       @default(false)
+  noFollow         Boolean       @default(false)
+
+  wpId             Int?          @unique
+  wpOriginalUrl    String?
+
+  viewCount        Int           @default(0)
+  createdAt        DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime      @updatedAt @db.Timestamptz(3)
+
+  @@index([status, publishedAt(sort: Desc)])
+  @@index([status, categoryId, publishedAt(sort: Desc)])
+  @@index([status, isFeaturedHero, publishedAt(sort: Desc)])
+  @@index([status, isEditorsPick, editorsPickOrder])
+  @@index([categoryId])
+  @@index([authorId])
+  @@index([coverMediaId])
+}
+
+model StaticPage {
+  id              String   @id @default(cuid())
+  title           String
+  slug            String   @unique
+  contentJson     Json
+  contentHtml     String
+  metaTitle       String?
+  metaDescription String?
+  isPublished     Boolean  @default(true)
+  showInFooter    Boolean  @default(true)
+  footerOrder     Int      @default(0)
+  wpId            Int?     @unique
+  createdAt       DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime @updatedAt @db.Timestamptz(3)
+}
+
+model SiteSettings {
+  id                  String   @id @default("global")
+  siteName            String   @default("Kowantara News")
+  mastheadText        String   @default("Kowantara")
+  tagline             String   @default("PORTAL BERITA INDEPENDEN KOWANTARA")
+  siteUrl             String   @default("https://kowantaranews.com")
+  titleTemplate       String   @default("%s | Kowantara News")
+  defaultMetaTitle    String   @default("Kowantara News — Portal Berita Independen & Suara Komunitas Warteg Nusantara")
+  defaultMetaDesc     String   @default("Berita terkini nasional, politik, ekonomi, UKM, kuliner, dan informasi seputar Komunitas Warung Nusantara (Kowantara).")
+  defaultKeywords     String   @default("kowantara, warteg, berita nasional, ukm, kuliner, politik, ekonomi")
+  defaultOgImageUrl   String?
+  faviconUrl          String?
+  googleVerification  String?
+  bingVerification    String?
+  gaMeasurementId     String?
+  gtmContainerId      String?
+  robotsTxt           String   @default("User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api\n")
+  orgName             String   @default("Kowantara News")
+  orgAddress          String   @default("Graha Kopindo Lt. 2, Jl. Lapangan Roos Raya No. 52/IV, Tebet, Jakarta Selatan 12830")
+  orgEmail            String   @default("redaksi@kowantaranews.com")
+  orgSocialLinks      Json?
+  updatedAt           DateTime @updatedAt @db.Timestamptz(3)
+}
+
+model RedirectRule {
+  id        String       @id @default(cuid())
+  fromPath  String       @unique
+  toPath    String
+  type      RedirectType @default(PERMANENT_301)
+  isActive  Boolean      @default(true)
+  hits      Int          @default(0)
+  createdAt DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime     @updatedAt @db.Timestamptz(3)
+
+  @@index([isActive, fromPath])
+}
+
+model Subscriber {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String?
+  status    String   @default("ACTIVE")
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([createdAt(sort: Desc)])
+}
+
+enum AdPosition {
+  HEADER_LEADERBOARD
+  HOME_SIDEBAR
+  HOME_MID_BANNER
+  ARTICLE_TOP
+  ARTICLE_BOTTOM
+  CATEGORY_TOP
+}
+
+enum AdFormat {
+  IMAGE_BANNER
+  HTML_CODE
+}
+
+model AdBanner {
+  id          String     @id @default(cuid())
+  name        String
+  position    AdPosition
+  format      AdFormat   @default(IMAGE_BANNER)
+  imageUrl    String?
+  targetUrl   String?
+  altText     String?
+  htmlCode    String?
+  isActive    Boolean    @default(true)
+  sortOrder   Int        @default(0)
+  startsAt    DateTime?  @db.Timestamptz(3)
+  endsAt      DateTime?  @db.Timestamptz(3)
+  impressions Int        @default(0)
+  clicks      Int        @default(0)
+  createdAt   DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime   @updatedAt @db.Timestamptz(3)
+
+  @@index([position, isActive, sortOrder])
+}
+
+model ContactMessage {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  subject   String
+  message   String
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([isRead, createdAt(sort: Desc)])
+}
+
+model Video {
+  id            String   @id @default(cuid())
+  title         String
+  slug          String   @unique
+  youtubeUrl    String
+  youtubeId     String
+  description   String?
+  categoryLabel String   @default("Kowantara TV")
+  duration      String?
+  isFeatured    Boolean  @default(false)
+  isPublished   Boolean  @default(true)
+  sortOrder     Int      @default(0)
+  publishedAt   DateTime @default(now()) @db.Timestamptz(3)
+  createdAt     DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime @updatedAt @db.Timestamptz(3)
+
+  @@index([isPublished, isFeatured, sortOrder, publishedAt(sort: Desc)])
+}
