@@ -11,7 +11,7 @@ export const AD_POSITIONS: Array<{
   {
     value: "HEADER_LEADERBOARD",
     label: "Header Billboard",
-    sizeHint: "970×400 px",
+    sizeHint: "970×200 px",
     description: "Banner billboard di bawah navigasi rubrik utama.",
   },
   {
@@ -24,7 +24,7 @@ export const AD_POSITIONS: Array<{
     value: "HOME_MID_BANNER",
     label: "Beranda — Tengah (Antar Grid)",
     sizeHint: "970×400 px",
-    description: "Banner billboard di antara grid 4 kolom dan grid 3 kolom beranda.",
+    description: "Banner billboard penuh di antara grid 4 kolom dan grid 3 kolom beranda.",
   },
   {
     value: "ARTICLE_TOP",
@@ -41,7 +41,7 @@ export const AD_POSITIONS: Array<{
   {
     value: "CATEGORY_TOP",
     label: "Halaman Rubrik & Indeks",
-    sizeHint: "970×400 px",
+    sizeHint: "970×200 px",
     description: "Banner billboard di bagian atas halaman rubrik dan indeks.",
   },
 ];

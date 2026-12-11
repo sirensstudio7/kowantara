@@ -102,13 +102,6 @@ export async function POST(request: Request) {
     const cleanHtml = sanitizeEditorialHtml(d.contentHtml);
     const stats = calculateReadingStats(cleanHtml);
 
-    if (d.isFeaturedHero) {
-      await prisma.article.updateMany({
-        where: { isFeaturedHero: true },
-        data: { isFeaturedHero: false },
-      });
-    }
-
     const publishedAt =
       d.status === "PUBLISHED"
         ? d.publishedAt

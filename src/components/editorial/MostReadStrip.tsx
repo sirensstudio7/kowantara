@@ -9,7 +9,7 @@ export function MostReadStrip({ articles }: { articles: ArticleCardData[] }) {
   return (
     <section
       aria-label="Berita Terpopuler"
-      className="border-t border-[var(--border)] py-7"
+      className="border-t border-[var(--border)] py-14 lg:py-16"
     >
       <div className="mb-5 flex items-baseline justify-between">
         <div>

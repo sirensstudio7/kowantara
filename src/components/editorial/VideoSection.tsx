@@ -33,7 +33,7 @@ export function VideoSection({
 
   if (videos.length === 0) {
     return (
-      <section className="border-t border-[var(--border)] py-7">
+      <section className="border-t border-[var(--border)] py-14 lg:py-16">
         <div className="mb-4 flex items-baseline justify-between">
           <div>
             <p className="editorial-kicker">Kowantara TV</p>
@@ -50,7 +50,7 @@ export function VideoSection({
             </Link>
           )}
         </div>
-        <div className="flex flex-col items-center justify-center border border-dashed border-[var(--border)] bg-[var(--surface)] px-6 py-12 text-center">
+        <div className="flex aspect-video w-full flex-col items-center justify-center border border-dashed border-[var(--border)] bg-[var(--surface)] px-6 text-center">
           <Tv className="h-6 w-6 text-[var(--ink-muted)]" />
           <p className="mt-2 font-serif text-lg font-bold text-[var(--ink)]">
             Belum ada video YouTube terbit
@@ -72,7 +72,7 @@ export function VideoSection({
   };
 
   return (
-    <section className="border-t border-[var(--border)] py-7">
+    <section className="border-t border-[var(--border)] py-14 lg:py-16">
       {/* Section Header */}
       <div className="mb-5 flex items-baseline justify-between">
         <div>

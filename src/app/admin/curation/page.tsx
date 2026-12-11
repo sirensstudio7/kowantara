@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { AdminShell } from "@/components/admin/AdminShell";
-import { Star, ArrowUp, ArrowDown, Save, Loader2, Check } from "lucide-react";
+import { Star, ArrowUp, ArrowDown, Save, Loader2, Check, X } from "lucide-react";
 
 interface CurationArticle {
   id: string;
@@ -13,7 +13,7 @@ interface CurationArticle {
 
 export default function AdminCurationPage() {
   const [articles, setArticles] = useState<CurationArticle[]>([]);
-  const [featuredHeroId, setFeaturedHeroId] = useState<string | null>(null);
+  const [featuredHeroIds, setFeaturedHeroIds] = useState<string[]>([]);
   const [editorsPickIds, setEditorsPickIds] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -24,11 +24,22 @@ export default function AdminCurationPage() {
       .then((r) => r.json())
       .then((data) => {
         setArticles(data.articles || []);
-        setFeaturedHeroId(data.featuredHeroId || null);
+        setFeaturedHeroIds(
+          data.featuredHeroIds ||
+            (data.featuredHeroId ? [data.featuredHeroId] : [])
+        );
         setEditorsPickIds(data.editorsPickIds || []);
       })
       .finally(() => setLoading(false));
   }, []);
+
+  const toggleHero = (id: string) => {
+    setFeaturedHeroIds((prev) => {
+      if (prev.includes(id)) return prev.filter((x) => x !== id);
+      if (prev.length >= 4) return prev;
+      return [...prev, id];
+    });
+  };
 
   const togglePick = (id: string) => {
     setEditorsPickIds((prev) => {
@@ -55,7 +66,7 @@ export default function AdminCurationPage() {
       const res = await fetch("/api/admin/curation", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ featuredHeroId, editorsPickIds }),
+        body: JSON.stringify({ featuredHeroIds, editorsPickIds }),
       });
       if (res.ok) {
         setSaved(true);
@@ -71,7 +82,7 @@ export default function AdminCurationPage() {
   return (
     <AdminShell
       title="Kurasi Beranda Gazeta"
-      subtitle="Pilih 1 Berita Utama (Hero Besar) dan susun hingga 4 artikel Pilihan Redaksi di kolom kanan."
+      subtitle="Pilih hingga 4 Berita Utama untuk Carousel Hero otomatis dan susun 4 artikel Pilihan Redaksi di kolom kanan."
       actions={
         <button
           type="button"
@@ -98,22 +109,44 @@ export default function AdminCurationPage() {
           <div className="space-y-6 lg:col-span-5">
             <div className="border border-[#e5e5e5] bg-white p-5">
               <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#737373]">
-                1. Berita Utama (Hero Besar)
+                1. Carousel Berita Utama / Hero ({featuredHeroIds.length}/4)
               </p>
-              {featuredHeroId && articleMap.get(featuredHeroId) ? (
-                <div className="mt-3 border-l-4 border-[#111111] bg-[#fafafa] p-3">
-                  <p className="text-[10px] uppercase tracking-[0.1em] text-[#737373]">
-                    {articleMap.get(featuredHeroId)!.category.name}
+              <div className="mt-3 space-y-2">
+                {featuredHeroIds.length === 0 ? (
+                  <p className="text-xs text-[#737373]">
+                    Otomatis menampilkan 4 berita terbit terbaru sebagai
+                    carousel.
                   </p>
-                  <p className="mt-1 font-serif text-lg font-bold">
-                    {articleMap.get(featuredHeroId)!.title}
-                  </p>
-                </div>
-              ) : (
-                <p className="mt-3 text-xs text-[#737373]">
-                  Otomatis mengambil berita terbit terbaru.
-                </p>
-              )}
+                ) : (
+                  featuredHeroIds.map((id, idx) => {
+                    const art = articleMap.get(id);
+                    if (!art) return null;
+                    return (
+                      <div
+                        key={id}
+                        className="flex items-center justify-between gap-2 border-l-4 border-[#111111] bg-[#fafafa] p-3"
+                      >
+                        <div className="min-w-0">
+                          <span className="text-[10px] font-bold uppercase tracking-[0.08em] text-[#737373]">
+                            Slide {idx + 1} · {art.category.name}
+                          </span>
+                          <p className="truncate font-serif text-sm font-bold">
+                            {art.title}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => toggleHero(id)}
+                          className="p-1 text-[#737373] hover:text-red-600"
+                          title="Hapus dari carousel"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
             </div>
 
             <div className="border border-[#e5e5e5] bg-white p-5">
@@ -177,7 +210,7 @@ export default function AdminCurationPage() {
             </div>
             <div className="max-h-[640px] divide-y divide-[#efefef] overflow-y-auto">
               {articles.map((a) => {
-                const isHero = featuredHeroId === a.id;
+                const isHero = featuredHeroIds.includes(a.id);
                 const isPick = editorsPickIds.includes(a.id);
                 return (
                   <div
@@ -195,19 +228,22 @@ export default function AdminCurationPage() {
                     <div className="flex shrink-0 items-center gap-2">
                       <button
                         type="button"
-                        onClick={() => setFeaturedHeroId(isHero ? null : a.id)}
-                        className={`inline-flex items-center gap-1 border px-2.5 py-1 text-[11px] font-semibold ${
+                        onClick={() => toggleHero(a.id)}
+                        disabled={!isHero && featuredHeroIds.length >= 4}
+                        className={`inline-flex items-center gap-1 border px-2.5 py-1 text-[11px] font-semibold disabled:opacity-35 ${
                           isHero
                             ? "border-amber-500 bg-amber-100 text-amber-900"
                             : "border-[#e5e5e5] text-[#525252] hover:border-[#111111]"
                         }`}
                       >
-                        <Star className="h-3 w-3" /> Hero
+                        <Star className="h-3 w-3" />{" "}
+                        {isHero ? "Hero ✓" : "+ Hero"}
                       </button>
                       <button
                         type="button"
                         onClick={() => togglePick(a.id)}
-                        className={`border px-2.5 py-1 text-[11px] font-semibold ${
+                        disabled={!isPick && editorsPickIds.length >= 4}
+                        className={`border px-2.5 py-1 text-[11px] font-semibold disabled:opacity-35 ${
                           isPick
                             ? "border-[#111111] bg-[#111111] text-white"
                             : "border-[#e5e5e5] text-[#525252] hover:border-[#111111]"

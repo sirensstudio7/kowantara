@@ -4,24 +4,26 @@ import {
   getHomepageData,
   getPublishedVideos,
   getMostReadArticles,
+  getCategoryDirectoryCards,
 } from "@/lib/queries";
 import {
-  HeroArticleCard,
   EditorsPickRow,
   CompactStoryCard,
   FeatureStoryCard,
   GazetteIndexRow,
 } from "@/components/editorial/ArticleCard";
+import { HeroCarousel } from "@/components/editorial/HeroCarousel";
 import { AdSlot } from "@/components/editorial/AdSlot";
 import { VideoSection } from "@/components/editorial/VideoSection";
 import { MostReadStrip } from "@/components/editorial/MostReadStrip";
+import { CategoryDirectorySection } from "@/components/editorial/CategoryDirectorySection";
 
 export const revalidate = 60;
 
 export default async function HomePage() {
   const [
     {
-      hero,
+      heroSlides,
       editorsPicks,
       fourColGrid,
       threeColGrid,
@@ -30,20 +32,22 @@ export default async function HomePage() {
     },
     videos,
     mostRead,
+    categoryDirectory,
   ] = await Promise.all([
     getHomepageData(),
     getPublishedVideos(5),
     getMostReadArticles(5),
+    getCategoryDirectoryCards(8),
   ]);
 
   return (
     <PublicShell>
       <div className="mx-auto max-w-[1200px] px-4 sm:px-6 lg:px-8">
-        {/* SECTION 1: Gazeta Above-the-Fold Hero (8 cols) + Editor's Picks (4 cols) */}
-        {hero ? (
-          <section className="grid grid-cols-1 gap-4 py-5 lg:grid-cols-12 lg:gap-4 lg:py-6">
+        {/* SECTION 1: Gazeta Above-the-Fold Hero Carousel (8 cols) + Editor's Picks (4 cols) */}
+        {heroSlides.length > 0 ? (
+          <section className="grid grid-cols-1 gap-4 py-10 lg:grid-cols-12 lg:gap-4 lg:py-14">
             <div className="lg:col-span-8">
-              <HeroArticleCard article={hero} />
+              <HeroCarousel slides={heroSlides} />
             </div>
 
             <aside className="border-t border-[var(--border)] pt-4 lg:col-span-4 lg:border-l lg:border-t-0 lg:pl-4 lg:pt-0">
@@ -74,9 +78,23 @@ export default async function HomePage() {
           </section>
         )}
 
-        {/* SECTION 2: 4-Column Compact Editorial Grid */}
+        {/* SECTION 2: Berita Terbaru (Latest News 4-Column Grid) */}
         {fourColGrid.length > 0 && (
-          <section className="border-t border-[var(--border)] py-5">
+          <section className="border-t border-[var(--border)] py-14 lg:py-16">
+            <div className="mb-4 flex items-baseline justify-between">
+              <div>
+                <p className="editorial-kicker">Terkini</p>
+                <h2 className="mt-0.5 font-serif text-2xl font-bold text-[var(--ink)]">
+                  Berita Terbaru
+                </h2>
+              </div>
+              <Link
+                href="/indeks"
+                className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--ink-muted)] hover:text-[var(--ink)]"
+              >
+                Semua Berita →
+              </Link>
+            </div>
             <div className="grid grid-cols-1 gap-x-3 gap-y-4 sm:grid-cols-2 lg:grid-cols-4">
               {fourColGrid.map((article) => (
                 <CompactStoryCard key={article.id} article={article} />
@@ -86,13 +104,13 @@ export default async function HomePage() {
         )}
 
         {/* Editorial Mid-Page Sponsor Slot */}
-        <section className="border-t border-[var(--border)] py-5">
+        <section className="border-t border-[var(--border)] py-14 lg:py-16">
           <AdSlot position="HOME_MID_BANNER" />
         </section>
 
         {/* SECTION 3: 3-Column Feature Story Grid */}
         {threeColGrid.length > 0 && (
-          <section className="border-t border-[var(--border)] py-5">
+          <section className="border-t border-[var(--border)] py-14 lg:py-16">
             <div className="grid grid-cols-1 gap-x-3 gap-y-4 md:grid-cols-3">
               {threeColGrid.map((article) => (
                 <FeatureStoryCard key={article.id} article={article} />
@@ -104,12 +122,15 @@ export default async function HomePage() {
         {/* SECTION 3.2: Berita Terpopuler (Most Read) */}
         <MostReadStrip articles={mostRead} />
 
+        {/* SECTION 3.4: Jelajahi Kanal (Category Cards Directory) */}
+        <CategoryDirectorySection categories={categoryDirectory.featured} />
+
         {/* SECTION 3.5: Kowantara TV — YouTube Video Section */}
         <VideoSection videos={videos} />
 
         {/* SECTION 4: Gazette Index (Left numbered 01-05) + 2x2 Visual Showcase (Right) */}
         {(indexList.length > 0 || showcaseGrid.length > 0) && (
-          <section className="border-t border-[var(--border)] py-6">
+          <section className="border-t border-[var(--border)] py-14 pb-16 lg:py-16 lg:pb-20">
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:gap-5">
               {/* Left: Numbered Gazette Index */}
               <div className="lg:col-span-4">

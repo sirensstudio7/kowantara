@@ -21,6 +21,10 @@ import {
 import { makeSlug, normalizeRedirectPath } from "../slug";
 import { sanitizeEditorialHtml } from "../sanitize";
 import {
+  splitArticleHtmlAtMidpoint,
+  splitArticleHtmlIntoSegments,
+} from "../article-html";
+import {
   decodeHtmlEntities,
   stripInlineBacaJuga,
   htmlToSimpleTiptapJson,
@@ -278,14 +282,14 @@ describe("7. YouTube Video Parser & Embed Helpers", () => {
 });
 
 describe("8. Editorial Ad Slots Configuration", () => {
-  it("defines all 6 ad positions with billboard 970x400 hints", () => {
+  it("defines all 6 ad positions with separate top (970x200) and mid (970x400) heights", () => {
     expect(AD_POSITIONS).toHaveLength(6);
     const header = AD_POSITIONS.find((p) => p.value === "HEADER_LEADERBOARD");
     const mid = AD_POSITIONS.find((p) => p.value === "HOME_MID_BANNER");
     const cat = AD_POSITIONS.find((p) => p.value === "CATEGORY_TOP");
-    expect(header?.sizeHint).toBe("970×400 px");
+    expect(header?.sizeHint).toBe("970×200 px");
     expect(mid?.sizeHint).toBe("970×400 px");
-    expect(cat?.sizeHint).toBe("970×400 px");
+    expect(cat?.sizeHint).toBe("970×200 px");
   });
 });
 
@@ -308,5 +312,26 @@ describe("9. Security Hardening Helpers", () => {
     expect(blocked.allowed).toBe(false);
     expect(blocked.remaining).toBe(0);
     expect(blocked.retryAfterSec).toBeGreaterThan(0);
+  });
+});
+
+describe("10. Mid-Article Read Also HTML Splitter", () => {
+  it("splits top-level paragraphs into 3 balanced segments for 2 Read Also positions without cutting inside blockquotes", () => {
+    const html =
+      "<p>P1</p><blockquote><p>Quoted</p></blockquote><p>P2</p><p>P3</p><p>P4</p><p>P5</p><p>P6</p>";
+    const segments = splitArticleHtmlIntoSegments(html, 2);
+    expect(segments).toHaveLength(3);
+    expect(segments[0]).toBe("<p>P1</p><blockquote><p>Quoted</p></blockquote><p>P2</p>");
+    expect(segments[1]).toBe("<p>P3</p><p>P4</p>");
+    expect(segments[2]).toBe("<p>P5</p><p>P6</p>");
+
+    const { before, after } = splitArticleHtmlAtMidpoint(
+      "<p>P1</p><p>P2</p><p>P3</p><p>P4</p>"
+    );
+    expect(before).toBe("<p>P1</p><p>P2</p>");
+    expect(after).toBe("<p>P3</p><p>P4</p>");
+
+    const single = splitArticleHtmlIntoSegments("<p>Only one paragraph.</p>", 2);
+    expect(single).toEqual(["<p>Only one paragraph.</p>"]);
   });
 });

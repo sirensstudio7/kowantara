@@ -94,13 +94,27 @@ export async function getNavigationData() {
 }
 
 function buildHomepageSections(
-  explicitHero: ArticleCardData | null,
+  explicitHeroes: ArticleCardData[],
   explicitPicks: ArticleCardData[],
   recentArticles: ArticleCardData[]
 ) {
   const usedIds = new Set<string>();
-  const hero = explicitHero ?? recentArticles[0] ?? null;
-  if (hero) usedIds.add(hero.id);
+  const heroSlides: ArticleCardData[] = [];
+
+  for (const h of explicitHeroes) {
+    if (!usedIds.has(h.id) && heroSlides.length < 4) {
+      heroSlides.push(h);
+      usedIds.add(h.id);
+    }
+  }
+  for (const r of recentArticles) {
+    if (!usedIds.has(r.id) && heroSlides.length < 4) {
+      heroSlides.push(r);
+      usedIds.add(r.id);
+    }
+  }
+
+  const hero = heroSlides[0] ?? null;
 
   const editorsPicks: ArticleCardData[] = [];
   for (const p of explicitPicks) {
@@ -117,9 +131,9 @@ function buildHomepageSections(
   }
 
   const remaining = recentArticles.filter((a) => !usedIds.has(a.id));
-  const fourColGrid = remaining.slice(0, 4);
-  const threeColGrid = remaining.slice(4, 7);
-  const showcaseGrid = remaining.slice(7, 11);
+  const fourColGrid = recentArticles.slice(0, 4);
+  const threeColGrid = remaining.slice(0, 3);
+  const showcaseGrid = remaining.slice(3, 7);
   const indexList =
     recentArticles.length >= 16
       ? recentArticles.slice(11, 16)
@@ -127,6 +141,7 @@ function buildHomepageSections(
 
   return {
     hero,
+    heroSlides,
     editorsPicks,
     fourColGrid,
     threeColGrid,
@@ -138,19 +153,20 @@ function buildHomepageSections(
 export async function getHomepageData() {
   if (isStaticDemoMode()) {
     const all = demoArticlesAsCards();
-    const explicitHero = all.find((a) => a.isFeaturedHero) ?? null;
+    const explicitHeroes = all.filter((a) => a.isFeaturedHero).slice(0, 4);
     const explicitPicks = all
       .filter((a) => a.isEditorsPick)
       .sort((a, b) => a.editorsPickOrder - b.editorsPickOrder)
       .slice(0, 4);
-    return buildHomepageSections(explicitHero, explicitPicks, all.slice(0, 24));
+    return buildHomepageSections(explicitHeroes, explicitPicks, all.slice(0, 28));
   }
 
   const where = publishedArticleWhere();
-  const [explicitHero, explicitPicks, recentArticles] = await Promise.all([
-    prisma.article.findFirst({
+  const [explicitHeroes, explicitPicks, recentArticles] = await Promise.all([
+    prisma.article.findMany({
       where: { ...where, isFeaturedHero: true },
       orderBy: { publishedAt: "desc" },
+      take: 4,
       include: articleCardInclude,
     }),
     prisma.article.findMany({
@@ -162,12 +178,12 @@ export async function getHomepageData() {
     prisma.article.findMany({
       where,
       orderBy: { publishedAt: "desc" },
-      take: 24,
+      take: 28,
       include: articleCardInclude,
     }),
   ]);
 
-  return buildHomepageSections(explicitHero, explicitPicks, recentArticles);
+  return buildHomepageSections(explicitHeroes, explicitPicks, recentArticles);
 }
 
 export async function getPublishedVideos(limit = 12) {
@@ -207,14 +223,155 @@ export async function getMostReadArticles(limit = 5) {
   }
 }
 
+export interface CategoryDirectoryCard {
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  articleCount: number;
+  latestArticle: {
+    title: string;
+    slug: string;
+    coverUrl: string | null;
+    coverAlt: string | null;
+  } | null;
+}
+
+export async function getCategoryDirectoryCards(limit = 8): Promise<{
+  featured: CategoryDirectoryCard[];
+  others: Array<{ id: string; name: string; slug: string; articleCount: number }>;
+}> {
+  if (isStaticDemoMode()) {
+    const snap = getDemoSnapshot();
+    const mapped: CategoryDirectoryCard[] = snap.categories.map((c) => {
+      const catArticles = snap.articles.filter((a) => a.categoryId === c.id);
+      const latest = catArticles[0] ?? null;
+      return {
+        id: c.id,
+        name: c.name,
+        slug: c.slug,
+        description: c.description,
+        articleCount: catArticles.length,
+        latestArticle: latest
+          ? {
+              title: latest.title,
+              slug: latest.slug,
+              coverUrl:
+                latest.coverMedia?.cardUrl ||
+                latest.coverMedia?.url ||
+                latest.coverMedia?.thumbUrl ||
+                null,
+              coverAlt: latest.coverMedia?.alt || latest.title,
+            }
+          : null,
+      };
+    });
+
+    const sorted = [...mapped].sort((a, b) => {
+      if (b.articleCount !== a.articleCount) return b.articleCount - a.articleCount;
+      return a.name.localeCompare(b.name);
+    });
+
+    const featured = sorted.filter((c) => c.articleCount > 0).slice(0, limit);
+    const featuredIds = new Set(featured.map((c) => c.id));
+    const others = sorted
+      .filter((c) => !featuredIds.has(c.id))
+      .slice(0, 8)
+      .map((c) => ({
+        id: c.id,
+        name: c.name,
+        slug: c.slug,
+        articleCount: c.articleCount,
+      }));
+
+    return { featured, others };
+  }
+
+  try {
+    const where = publishedArticleWhere();
+    const categories = await prisma.category.findMany({
+      orderBy: [{ isPrimaryNav: "desc" }, { navOrder: "asc" }, { name: "asc" }],
+      select: {
+        id: true,
+        name: true,
+        slug: true,
+        description: true,
+        _count: { select: { articles: { where } } },
+        articles: {
+          where,
+          orderBy: { publishedAt: "desc" },
+          take: 1,
+          select: {
+            title: true,
+            slug: true,
+            coverMedia: {
+              select: { url: true, cardUrl: true, thumbUrl: true, alt: true },
+            },
+          },
+        },
+      },
+    });
+
+    const mapped: CategoryDirectoryCard[] = categories.map((c) => {
+      const latest = c.articles[0] ?? null;
+      return {
+        id: c.id,
+        name: c.name,
+        slug: c.slug,
+        description: c.description,
+        articleCount: c._count.articles,
+        latestArticle: latest
+          ? {
+              title: latest.title,
+              slug: latest.slug,
+              coverUrl:
+                latest.coverMedia?.cardUrl ||
+                latest.coverMedia?.url ||
+                latest.coverMedia?.thumbUrl ||
+                null,
+              coverAlt: latest.coverMedia?.alt || latest.title,
+            }
+          : null,
+      };
+    });
+
+    const sorted = [...mapped].sort((a, b) => {
+      if (b.articleCount !== a.articleCount) return b.articleCount - a.articleCount;
+      return a.name.localeCompare(b.name);
+    });
+
+    const featured = sorted.filter((c) => c.articleCount > 0).slice(0, limit);
+    const featuredIds = new Set(featured.map((c) => c.id));
+    const others = sorted
+      .filter((c) => !featuredIds.has(c.id))
+      .slice(0, 8)
+      .map((c) => ({
+        id: c.id,
+        name: c.name,
+        slug: c.slug,
+        articleCount: c.articleCount,
+      }));
+
+    return { featured, others };
+  } catch {
+    return { featured: [], others: [] };
+  }
+}
+
 export async function getArticleBySlug(slug: string) {
   if (isStaticDemoMode()) {
     const snap = getDemoSnapshot();
     const article = snap.articles.find((a) => a.slug === slug);
     if (!article) return null;
-    const related = snap.articles
-      .filter((a) => a.categoryId === article.categoryId && a.id !== article.id)
-      .slice(0, 3) as unknown as ArticleCardData[];
+    const sameCategory = snap.articles.filter(
+      (a) => a.categoryId === article.categoryId && a.id !== article.id
+    );
+    const usedIds = new Set([article.id, ...sameCategory.map((a) => a.id)]);
+    const fallback = snap.articles.filter((a) => !usedIds.has(a.id));
+    const related = [...sameCategory, ...fallback].slice(
+      0,
+      9
+    ) as unknown as ArticleCardData[];
     return {
       article: article as unknown as Prisma.ArticleGetPayload<{
         include: {
@@ -250,16 +407,31 @@ export async function getArticleBySlug(slug: string) {
 
   if (!isVisible) return null;
 
-  const related = await prisma.article.findMany({
+  const sameCategory = await prisma.article.findMany({
     where: {
       ...publishedArticleWhere(),
       categoryId: article.categoryId,
       id: { not: article.id },
     },
     orderBy: { publishedAt: "desc" },
-    take: 3,
+    take: 9,
     include: articleCardInclude,
   });
+
+  let related = sameCategory;
+  if (related.length < 9) {
+    const excludeIds = [article.id, ...related.map((a) => a.id)];
+    const fallback = await prisma.article.findMany({
+      where: {
+        ...publishedArticleWhere(),
+        id: { notIn: excludeIds },
+      },
+      orderBy: { publishedAt: "desc" },
+      take: 9 - related.length,
+      include: articleCardInclude,
+    });
+    related = [...related, ...fallback];
+  }
 
   return { article, related };
 }

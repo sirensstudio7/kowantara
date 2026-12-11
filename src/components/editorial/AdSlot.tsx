@@ -5,37 +5,43 @@ import { AdImpressionTracker } from "./AdImpressionTracker";
 
 const SLOT_PLACEHOLDER_META: Record<
   AdPosition,
-  { label: string; size: string; boxClass: string }
+  { label: string; size: string; boxClass: string; imgMaxHeightClass: string }
 > = {
   HEADER_LEADERBOARD: {
     label: "Header Billboard",
-    size: "970 × 400 px",
-    boxClass: "w-full min-h-[220px] md:min-h-[400px]",
+    size: "970 × 200 px",
+    boxClass: "w-full min-h-[110px] md:min-h-[200px]",
+    imgMaxHeightClass: "max-h-[110px] md:max-h-[200px]",
   },
   HOME_SIDEBAR: {
     label: "Sidebar Beranda",
     size: "300 × 250 px",
     boxClass: "w-full min-h-[250px]",
+    imgMaxHeightClass: "max-h-[250px]",
   },
   HOME_MID_BANNER: {
     label: "Banner Tengah Beranda",
     size: "970 × 400 px",
     boxClass: "w-full min-h-[220px] md:min-h-[400px]",
+    imgMaxHeightClass: "max-h-[220px] md:max-h-[400px]",
   },
   ARTICLE_TOP: {
     label: "Atas Artikel",
     size: "728 × 90 px",
     boxClass: "w-full min-h-[90px]",
+    imgMaxHeightClass: "max-h-[120px]",
   },
   ARTICLE_BOTTOM: {
     label: "Bawah Artikel",
     size: "728 × 120 px",
     boxClass: "w-full min-h-[120px]",
+    imgMaxHeightClass: "max-h-[160px]",
   },
   CATEGORY_TOP: {
     label: "Atas Halaman Rubrik",
-    size: "970 × 400 px",
-    boxClass: "w-full min-h-[220px] md:min-h-[400px]",
+    size: "970 × 200 px",
+    boxClass: "w-full min-h-[110px] md:min-h-[200px]",
+    imgMaxHeightClass: "max-h-[110px] md:max-h-[200px]",
   },
 };
 
@@ -46,9 +52,9 @@ interface AdSlotProps {
 
 export async function AdSlot({ position, className = "" }: AdSlotProps) {
   const ads = await getActiveAdsByPosition(position);
+  const meta = SLOT_PLACEHOLDER_META[position];
 
   if (ads.length === 0) {
-    const meta = SLOT_PLACEHOLDER_META[position];
     return (
       <div
         aria-label={`Ruang Iklan ${meta.label}`}
@@ -104,7 +110,7 @@ export async function AdSlot({ position, className = "" }: AdSlotProps) {
                       src={ad.imageUrl}
                       alt={ad.altText || ad.name}
                       loading="lazy"
-                      className="mx-auto max-h-[600px] w-auto max-w-full object-contain"
+                      className={`mx-auto w-auto max-w-full object-contain ${meta.imgMaxHeightClass}`}
                     />
                   </a>
                 ) : (
@@ -112,7 +118,7 @@ export async function AdSlot({ position, className = "" }: AdSlotProps) {
                     src={ad.imageUrl}
                     alt={ad.altText || ad.name}
                     loading="lazy"
-                    className="mx-auto max-h-[600px] w-auto max-w-full object-contain"
+                    className={`mx-auto w-auto max-w-full object-contain ${meta.imgMaxHeightClass}`}
                   />
                 )
               ) : null}

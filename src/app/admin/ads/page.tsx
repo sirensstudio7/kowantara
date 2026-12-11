@@ -50,7 +50,7 @@ const POSITION_META: Record<
 > = {
   HEADER_LEADERBOARD: {
     label: "Header Billboard",
-    sizeHint: "970×400 px",
+    sizeHint: "970×200 px",
     description: "Banner billboard di bawah navigasi rubrik utama.",
   },
   HOME_SIDEBAR: {
@@ -61,7 +61,7 @@ const POSITION_META: Record<
   HOME_MID_BANNER: {
     label: "Beranda — Tengah (Antar Grid)",
     sizeHint: "970×400 px",
-    description: "Banner billboard antara grid 4 kolom dan 3 kolom beranda.",
+    description: "Banner billboard penuh antara grid 4 kolom dan 3 kolom beranda.",
   },
   ARTICLE_TOP: {
     label: "Artikel — Atas Isi Berita",
@@ -75,7 +75,7 @@ const POSITION_META: Record<
   },
   CATEGORY_TOP: {
     label: "Halaman Rubrik & Indeks",
-    sizeHint: "970×400 px",
+    sizeHint: "970×200 px",
     description: "Banner billboard di atas daftar berita rubrik & indeks.",
   },
 };

@@ -16,6 +16,8 @@ import { ShareButtons } from "@/components/editorial/ShareButtons";
 import { CompactStoryCard } from "@/components/editorial/ArticleCard";
 import { AdSlot } from "@/components/editorial/AdSlot";
 import { ArticleViewTracker } from "@/components/editorial/ArticleViewTracker";
+import { InlineReadAlso } from "@/components/editorial/InlineReadAlso";
+import { splitArticleHtmlIntoSegments } from "@/lib/article-html";
 
 export const revalidate = 60;
 
@@ -92,6 +94,26 @@ export default async function ArticleDetailPage({ params }: PageProps) {
   const { article, related } = data;
   const base = getCanonicalBase(settings.siteUrl);
   const articleUrl = `${base}/berita/${article.slug}`;
+  const bodySegments = splitArticleHtmlIntoSegments(article.contentHtml, 2);
+  const inlineSlots: Array<{
+    articles: typeof related;
+    variant: "cards" | "index";
+  }> = [
+    {
+      articles: related.slice(0, 3),
+      variant: "cards",
+    },
+    {
+      articles: related.slice(3, 6),
+      variant: "cards",
+    },
+  ];
+  const inlineCountUsed =
+    bodySegments.length >= 3 ? 6 : bodySegments.length === 2 ? 3 : 0;
+  const bottomRelated =
+    related.length > inlineCountUsed
+      ? related.slice(inlineCountUsed, inlineCountUsed + 3)
+      : related.slice(0, 3);
 
   const newsJsonLd = buildNewsArticleJsonLd({
     settings,
@@ -121,7 +143,7 @@ export default async function ArticleDetailPage({ params }: PageProps) {
   ]);
 
   return (
-    <PublicShell showHeaderAd={false}>
+    <PublicShell>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: safeJsonLd(newsJsonLd) }}
@@ -198,11 +220,26 @@ export default async function ArticleDetailPage({ params }: PageProps) {
           </figure>
         )}
 
-        {/* Medium/Gazeta Prose Body */}
-        <div
-          className="editorial-prose mx-auto mt-10 max-w-[700px]"
-          dangerouslySetInnerHTML={{ __html: article.contentHtml }}
-        />
+        {/* Medium/Gazeta Prose Body with Multi-Position "Baca Juga" */}
+        <div className="mt-10">
+          {bodySegments.map((segmentHtml, idx) => {
+            const slot = idx < bodySegments.length - 1 ? inlineSlots[idx] : null;
+            return (
+              <div key={idx}>
+                <div
+                  className="editorial-prose mx-auto max-w-[700px]"
+                  dangerouslySetInnerHTML={{ __html: segmentHtml }}
+                />
+                {slot && slot.articles.length > 0 && (
+                  <InlineReadAlso
+                    articles={slot.articles}
+                    variant={slot.variant}
+                  />
+                )}
+              </div>
+            );
+          })}
+        </div>
 
         {/* Article Bottom Sponsor Slot */}
         <div className="mx-auto mt-10 mb-2 max-w-[700px]">
@@ -274,7 +311,7 @@ export default async function ArticleDetailPage({ params }: PageProps) {
         </footer>
 
         {/* Related Stories */}
-        {related.length > 0 && (
+        {bottomRelated.length > 0 && (
           <section className="mt-16 border-t border-[var(--border)] pt-10">
             <div className="mb-7 flex items-baseline justify-between">
               <div>
@@ -291,7 +328,7 @@ export default async function ArticleDetailPage({ params }: PageProps) {
               </Link>
             </div>
             <div className="grid grid-cols-1 gap-x-3 gap-y-4 md:grid-cols-3">
-              {related.map((item) => (
+              {bottomRelated.map((item) => (
                 <CompactStoryCard key={item.id} article={item} />
               ))}
             </div>

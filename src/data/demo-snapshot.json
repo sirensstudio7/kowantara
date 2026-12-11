@@ -1,5 +1,5 @@
 {
-  "exportedAt": "2026-12-11T01:27:24.357Z",
+  "exportedAt": "2026-12-11T07:25:53.798Z",
   "settings": {
     "id": "global",
     "siteName": "Kowantara News",
@@ -660,9 +660,9 @@
       "noFollow": false,
       "wpId": 14394,
       "wpOriginalUrl": "https://kowantaranews.com/2026/12/03/paradoks-swasembada-2026-gudang-beras-bulog-penuh-harga-tetap-naik-dan-impor-migas-melonjak/",
-      "viewCount": 0,
+      "viewCount": 1,
       "createdAt": "2026-12-03T05:15:06.768Z",
-      "updatedAt": "2026-12-03T14:25:50.987Z",
+      "updatedAt": "2026-12-11T05:59:28.241Z",
       "category": {
         "id": "cmx73ofqs0008owxg9vjt6rzk",
         "name": "EKONOMI",
@@ -1546,9 +1546,9 @@
       "noFollow": false,
       "wpId": 14382,
       "wpOriginalUrl": "https://kowantaranews.com/2026/11/29/dilema-ptkp-2027-topang-daya-beli-atau-jaga-penerimaan-pph/",
-      "viewCount": 0,
+      "viewCount": 1,
       "createdAt": "2026-12-03T05:15:07.702Z",
-      "updatedAt": "2026-12-03T14:25:51.068Z",
+      "updatedAt": "2026-12-11T05:28:05.468Z",
       "category": {
         "id": "cmx73ofqs0008owxg9vjt6rzk",
         "name": "EKONOMI",
@@ -8448,5 +8448,22 @@
       "updatedAt": "2026-12-03T05:15:22.752Z"
     }
   ],
-  "videos": []
+  "videos": [
+    {
+      "id": "cmxinvfob0000owe26fxgretn",
+      "title": "Jejak Warteg Warisan Lumbung Mataram",
+      "slug": "jejak-warteg-warisan-lumbung-mataram",
+      "youtubeUrl": "https://www.youtube.com/watch?v=xdVdsayWoBE&t=1s",
+      "youtubeId": "xdVdsayWoBE",
+      "description": "Tayangan video dari Warteg Kowantara  di kanal Kowantara TV.",
+      "categoryLabel": "Kowantara TV",
+      "duration": null,
+      "isFeatured": true,
+      "isPublished": true,
+      "sortOrder": 0,
+      "publishedAt": "2026-12-11T07:25:16.187Z",
+      "createdAt": "2026-12-11T07:25:16.187Z",
+      "updatedAt": "2026-12-11T07:25:16.187Z"
+    }
+  ]
 }

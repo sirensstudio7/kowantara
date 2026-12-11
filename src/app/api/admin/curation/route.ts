@@ -5,7 +5,8 @@ import { requireAdminSession } from "@/lib/auth";
 import { revalidatePublicSite } from "@/lib/revalidate";
 
 const curationSchema = z.object({
-  featuredHeroId: z.string().nullable(),
+  featuredHeroIds: z.array(z.string()).max(4).optional(),
+  featuredHeroId: z.string().nullable().optional(),
   editorsPickIds: z.array(z.string()).max(6),
 });
 
@@ -22,13 +23,16 @@ export async function GET() {
       },
     });
 
-    const featuredHero = published.find((a) => a.isFeaturedHero) ?? null;
+    const featuredHeroes = published
+      .filter((a) => a.isFeaturedHero)
+      .slice(0, 4);
     const editorsPicks = published
       .filter((a) => a.isEditorsPick)
       .sort((a, b) => a.editorsPickOrder - b.editorsPickOrder);
 
     return NextResponse.json({
-      featuredHeroId: featuredHero?.id ?? null,
+      featuredHeroId: featuredHeroes[0]?.id ?? null,
+      featuredHeroIds: featuredHeroes.map((a) => a.id),
       editorsPickIds: editorsPicks.map((a) => a.id),
       articles: published,
     });
@@ -49,7 +53,10 @@ export async function PUT(request: Request) {
       return NextResponse.json({ error: "Input tidak valid" }, { status: 400 });
     }
 
-    const { featuredHeroId, editorsPickIds } = parsed.data;
+    const heroIds =
+      parsed.data.featuredHeroIds ??
+      (parsed.data.featuredHeroId ? [parsed.data.featuredHeroId] : []);
+    const { editorsPickIds } = parsed.data;
 
     await prisma.$transaction(async (tx) => {
       await tx.article.updateMany({
@@ -57,9 +64,9 @@ export async function PUT(request: Request) {
         data: { isFeaturedHero: false, isEditorsPick: false, editorsPickOrder: 0 },
       });
 
-      if (featuredHeroId) {
-        await tx.article.update({
-          where: { id: featuredHeroId },
+      if (heroIds.length > 0) {
+        await tx.article.updateMany({
+          where: { id: { in: heroIds } },
           data: { isFeaturedHero: true },
         });
       }

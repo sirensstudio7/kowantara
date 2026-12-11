@@ -237,3 +237,36 @@ body {
   pointer-events: none;
   height: 0;
 }
+
+/* Hero Slider Staggered Text Reveal */
+@keyframes heroTitleReveal {
+  0% {
+    opacity: 0;
+    transform: translateY(18px);
+    clip-path: inset(0 0 100% 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+    clip-path: inset(0 0 0% 0);
+  }
+}
+
+@keyframes heroFadeReveal {
+  0% {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-hero-title-reveal {
+  animation: heroTitleReveal 650ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-hero-fade-reveal {
+  animation: heroFadeReveal 550ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}

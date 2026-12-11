@@ -102,13 +102,6 @@ export async function PATCH(
       nextSlug = candidate;
     }
 
-    if (d.isFeaturedHero === true && !existing.isFeaturedHero) {
-      await prisma.article.updateMany({
-        where: { isFeaturedHero: true, id: { not: id } },
-        data: { isFeaturedHero: false },
-      });
-    }
-
     const cleanHtml =
       d.contentHtml !== undefined
         ? sanitizeEditorialHtml(d.contentHtml)
